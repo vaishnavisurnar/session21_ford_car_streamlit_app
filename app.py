@@ -38,8 +38,13 @@ def build_input_frame(
     engine_size: float,
     transmission: str,
     fuel_type: str,
+    prediction_scaler=None,
+    prediction_columns=None,
 ) -> pd.DataFrame:
     """Create a one-row DataFrame and align it with the model training columns."""
+    if prediction_scaler is None or prediction_columns is None:
+        _, prediction_scaler, prediction_columns = load_prediction_objects()
+
     input_data = pd.DataFrame(
         [
             {
@@ -56,8 +61,8 @@ def build_input_frame(
     )
 
     encoded_input = pd.get_dummies(input_data)
-    encoded_input = encoded_input.reindex(columns=encoded_columns, fill_value=0)
-    encoded_input[NUMERIC_COLUMNS] = scaler.transform(encoded_input[NUMERIC_COLUMNS])
+    encoded_input = encoded_input.reindex(columns=prediction_columns, fill_value=0)
+    encoded_input[NUMERIC_COLUMNS] = prediction_scaler.transform(encoded_input[NUMERIC_COLUMNS])
     return encoded_input
 
 
@@ -105,6 +110,8 @@ if predict_clicked:
             engine_size,
             transmission,
             fuel_type,
+            scaler,
+            encoded_columns,
         )
         predicted_price = float(model.predict(prediction_input)[0])
         st.success(f"Predicted Selling Price: GBP {predicted_price:,.2f}")
